@@ -1,0 +1,16 @@
+# --- IDE (Android Studio / IntelliJ) ---
+.idea/
+*.iml
+*.ipr
+*.iws
+out/
+
+# На случай VS Code
+.vscode/
+
+# --- Gradle / Kotlin build ---
+.gradle/
+**/build/
+
+# --- Android build artifacts ---
+local.properties
