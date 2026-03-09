@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <style name="NoteStyle">
+        <item name="noteTextColor">@color/note_text</item>
+        <item name="noteCornerRadius">16dp</item>
+        <item name="noteElevation">8dp</item>
+    </style>
+
+    <style name="NoteStyle.NotRead" parent="NoteStyle">
+        <item name="noteBackgroundColor">@color/note_bg_not_read</item>
+    </style>
+
+    <style name="NoteStyle.Read" parent="NoteStyle">
+        <item name="noteBackgroundColor">@color/note_bg_read</item>
+    </style>
+
+</resources>
