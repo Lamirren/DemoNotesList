@@ -117,12 +117,17 @@ class NoteView @JvmOverloads constructor(
     private var cachedBodyWidthPx = -1
 
     var onReadToggle: ((Boolean) -> Unit)? = null
+    var onNoteClick: (() -> Unit)? = null
 
     init {
         readAttrs(attrs)
         isClickable = true
         isFocusable = true
         updateBackgroundColorByState()
+
+        setOnClickListener {
+            onNoteClick?.invoke()
+        }
     }
 
     fun bind(note: NoteUi) {
