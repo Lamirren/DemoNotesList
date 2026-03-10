@@ -2,72 +2,53 @@ package com.example.noteslist
 
 import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import com.example.noteslist.domain.model.Note
-import com.example.noteslist.domain.model.NoteUi
-import com.example.noteslist.presentation.customview.NoteView
-import com.example.noteslist.presentation.stackview.NoteStackView
+import com.example.noteslist.presentation.list.NotesAdapter
+import com.example.noteslist.presentation.list.NotesListMapper
 import java.time.LocalDateTime
-import java.time.format.DateTimeFormatter
 
 class MainActivity : AppCompatActivity() {
+    private lateinit var recyclerView: RecyclerView
+    private lateinit var adapter: NotesAdapter
 
-    private val timeFormatter = DateTimeFormatter.ofPattern("HH:mm")
+    private var notes: List<Note> = emptyList()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
-        val noteStackView = findViewById<NoteStackView>(R.id.noteStackView)
-        setupNoteStack(noteStackView)
+        recyclerView = findViewById(R.id.recyclerView)
+
+        adapter = NotesAdapter(
+            onImportantNoteReadChanged = ::onNoteReadChanged,
+            onStackNoteReadChanged = ::onNoteReadChanged
+        )
+
+        recyclerView.layoutManager = LinearLayoutManager(this)
+        recyclerView.adapter = adapter
+
+        notes = createMockNotes()
+        renderNotes()
     }
 
-    private fun setupNoteStack(noteStackView: NoteStackView) {
-        val notes = createMockNotes()
-
-        val noteViews = notes.map { note ->
-            createNoteView(note, noteStackView) to note.createdAt
-        }
-
-        noteStackView.setNotes(noteViews)
+    private fun renderNotes() {
+        val items = NotesListMapper.map(notes)
+        adapter.submitItems(items)
     }
 
-    private fun createNoteView(
-        note: Note,
-        noteStackView: NoteStackView
-    ): NoteView {
-        var currentNote = note
-
-        /**
-         * Пока что костыльненько
-         * Нужен из-за текущей реализации NoteView:
-         * при одном клике сначала срабатывает onNoteClick,
-         * а потом onReadToggle.
-         *
-         * Поэтому, если стек был свернут и мы его только что раскрыли,
-         * следующий onReadToggle в этом же клике надо проигнорировать.
-         */
-        var skipNextReadToggle = false
-
-        return NoteView(this).apply {
-            bind(currentNote.toUi())
-
-            onNoteClick = {
-                if (!noteStackView.isExpanded()) {
-                    skipNextReadToggle = true
-                    noteStackView.setExpanded(true)
-                }
-            }
-
-            onReadToggle = { newIsRead ->
-                if (skipNextReadToggle) {
-                    skipNextReadToggle = false
-                } else {
-                    currentNote = currentNote.copy(isRead = newIsRead)
-                    bind(currentNote.toUi())
-                }
+    private fun onNoteReadChanged(noteId: String, isRead: Boolean) {
+        notes = notes.map { note ->
+            if (note.id == noteId) {
+                note.copy(isRead = isRead)
+            } else {
+                note
             }
         }
+        renderNotes()
     }
+
 
     private fun createMockNotes(): List<Note> {
         return listOf(
@@ -95,18 +76,39 @@ class MainActivity : AppCompatActivity() {
                 createdAt = LocalDateTime.now().minusHours(2),
                 isImportant = false,
                 isRead = false
-            )
-        )
-    }
-
-    // Временно пока что маппер поживет здесь :)
-    private fun Note.toUi(): NoteUi {
-        return NoteUi(
-            title = title,
-            text = text,
-            createdAt = createdAt.format(timeFormatter),
-            isImportant = isImportant,
-            isRead = isRead
+            ),
+            Note(
+                id = "4",
+                title = "Срочно оплатить подписку",
+                text = "Проверить дату списания и продлить доступ.",
+                createdAt = LocalDateTime.now().minusMinutes(30),
+                isImportant = true,
+                isRead = false
+            ),
+            Note(
+                id = "5",
+                title = "Важная заметка за вчера",
+                text = "Надо не забыть отправить материалы.",
+                createdAt = LocalDateTime.now().minusDays(1).minusHours(1),
+                isImportant = true,
+                isRead = true
+            ),
+            Note(
+                id = "6",
+                title = "Обычная заметка за вчера",
+                text = "Черновик списка задач на завтра.",
+                createdAt = LocalDateTime.now().minusDays(1).minusHours(2),
+                isImportant = false,
+                isRead = false
+            ),
+            Note(
+                id = "7",
+                title = "Еще одна обычная заметка за вчера",
+                text = "Посмотреть варианты структуры RecyclerView с разными типами элементов.",
+                createdAt = LocalDateTime.now().minusDays(1).minusHours(3),
+                isImportant = false,
+                isRead = false
+            ),
         )
     }
 }
