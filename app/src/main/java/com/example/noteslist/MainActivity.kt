@@ -2,7 +2,7 @@ package com.example.noteslist
 
 import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
-import com.example.noteslist.domain.model.NoteUi
+import com.example.noteslist.presentation.model.NoteUi
 import com.example.noteslist.presentation.customview.NoteView
 
 class MainActivity : AppCompatActivity() {

@@ -1,4 +1,4 @@
-package com.example.noteslist.domain.model
+package com.example.noteslist.presentation.model
 
 data class NoteUi(
     val title: String,
