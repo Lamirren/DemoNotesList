@@ -16,9 +16,10 @@ import android.view.View
 import androidx.core.content.ContextCompat
 import androidx.core.content.withStyledAttributes
 import com.example.noteslist.R
-import com.example.noteslist.domain.model.NoteUi
+import com.example.noteslist.presentation.model.NoteUi
 import com.example.noteslist.presentation.ext.dp
 import com.example.noteslist.presentation.ext.sp
+import kotlin.math.ceil
 
 /**
  * Карточка заметки
@@ -391,14 +392,14 @@ class NoteView @JvmOverloads constructor(
             minOf(measureMaxLineWidth(state.createdAt, timePaint), maxWrapContentTextWidth)
         )
 
-        return kotlin.math.ceil(
+        return ceil(
             (
                     paddingLeft +
                             paddingRight +
                             noteElevation +
                             horizontalPadding * 2 +
                             contentWidth
-                    ).toDouble()
+                    )
         ).toInt().coerceAtLeast(suggestedMinimumWidth)
     }
 

@@ -2,8 +2,8 @@ package com.example.noteslist
 
 import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
+import com.example.noteslist.presentation.model.NoteUi
 import com.example.noteslist.domain.model.Note
-import com.example.noteslist.domain.model.NoteUi
 import com.example.noteslist.presentation.customview.NoteView
 import com.example.noteslist.presentation.stackview.NoteStackView
 import java.time.LocalDateTime
