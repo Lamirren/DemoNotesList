@@ -163,7 +163,10 @@ class NoteStackView @JvmOverloads constructor(
         if (expanded) {
             val expandedItemSpacing = dp(NoteStackDefaults.EXPANDED_ITEM_SPACING_DP).toInt()
 
+            // Элементы, скрытые в collapsed-состоянии через GONE,
+            // при раскрытии нужно явно вернуть в VISIBLE
             noteChildren.forEachIndexed { index, child ->
+                child.visibility = VISIBLE
                 child.layout(
                     paddingLeft,
                     currentTop,
@@ -205,7 +208,7 @@ class NoteStackView @JvmOverloads constructor(
 
             // Скрываем остальные, но не удаляем
             noteChildren.drop(visibleCollapsedCount).forEach { child ->
-                child.layout(0, 0, 0, 0)
+                child.visibility = GONE
             }
 
             if (collapseButton.parent == this) {
