@@ -14,10 +14,20 @@ class NoteStackView @JvmOverloads constructor(
     attrs: AttributeSet? = null
 ) : ViewGroup(context, attrs) {
 
+    /**
+     * В collapsed-состоянии это высота "выглядывающего" куска нижней карточки
+     */
     private var stackSpacingPx: Int = dp(NoteStackDefaults.STACK_SPACING_DP).toInt()
+
+    /**
+     * Максимум карточек, которые вообще показываем в collapsed-состоянии.
+     * Остальные остаются в памяти, но не участвуют в layout.
+     */
     private var stackMaxVisible: Int = NoteStackDefaults.STACK_MAX_VISIBLE
 
     private var expanded: Boolean = false
+
+    var onExpandedChanged: ((Boolean) -> Unit)? = null
 
     private val collapseButton: CollapseButtonView by lazy {
         CollapseButtonView(context).apply {
@@ -43,13 +53,22 @@ class NoteStackView @JvmOverloads constructor(
     }
 
     /**
-     * Заполняем стек уже готовыми NoteView.
-     * Сортировка по времени - свежие сверху.
+     * На вход приходит список View + дата создания
+     *
+     * Важно:
+     * - сортируем ОТ СТАРОЙ к НОВОЙ
+     * - старые добавляются раньше и оказываются ниже по z-order
+     * - свежие добавляются позже и рисуются поверх
+     *
+     * Благодаря этому в collapsed-состоянии:
+     * - самая свежая заметка оказывается сверху
+     * - от нижних виден только верхний кусок (заголовок)
      */
     fun setNotes(noteViewsWithDate: List<Pair<View, LocalDateTime>>) {
         removeAllViews()
 
-        val sorted = noteViewsWithDate.sortedByDescending { it.second }
+        val sorted = noteViewsWithDate.sortedBy { it.second }
+
         sorted.forEach { (view, _) ->
             addView(view)
         }
@@ -62,11 +81,11 @@ class NoteStackView @JvmOverloads constructor(
     }
 
     fun setExpanded(expanded: Boolean) {
-        if (this@NoteStackView.expanded == expanded) return
+        if (this.expanded == expanded) return
 
-        this@NoteStackView.expanded = expanded
+        this.expanded = expanded
 
-        if (this@NoteStackView.expanded) {
+        if (this.expanded) {
             addCollapseButtonIfNeeded()
         } else {
             removeCollapseButtonIfNeeded()
@@ -103,8 +122,11 @@ class NoteStackView @JvmOverloads constructor(
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        val width = MeasureSpec.getSize(widthMeasureSpec)
-        val exactChildWidthSpec = MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY)
+        val measuredWidth = resolveSize(suggestedMinimumWidth, widthMeasureSpec)
+        val childWidthSpec = MeasureSpec.makeMeasureSpec(
+            measuredWidth - paddingLeft - paddingRight,
+            MeasureSpec.EXACTLY
+        )
 
         val noteChildren = getNoteChildren()
         val visibleCollapsedCount = minOf(noteChildren.size, stackMaxVisible)
@@ -115,7 +137,11 @@ class NoteStackView @JvmOverloads constructor(
             val expandedItemSpacing = dp(NoteStackDefaults.EXPANDED_ITEM_SPACING_DP).toInt()
 
             noteChildren.forEachIndexed { index, child ->
-                measureChild(child, exactChildWidthSpec, heightMeasureSpec)
+                measureChild(
+                    child,
+                    childWidthSpec,
+                    heightMeasureSpec
+                )
                 desiredHeight += child.measuredHeight
 
                 if (index != noteChildren.lastIndex) {
@@ -124,40 +150,55 @@ class NoteStackView @JvmOverloads constructor(
             }
 
             if (collapseButton.parent == this) {
+                measureChild(
+                    collapseButton,
+                    childWidthSpec,
+                    heightMeasureSpec
+                )
+
                 if (noteChildren.isNotEmpty()) {
                     desiredHeight += expandedItemSpacing
                 }
-                measureChild(collapseButton, exactChildWidthSpec, heightMeasureSpec)
+
                 desiredHeight += collapseButton.measuredHeight
             }
         } else {
-            var topChildHeight = 0
-
-            noteChildren.take(visibleCollapsedCount).forEachIndexed { index, child ->
-                measureChild(child, exactChildWidthSpec, heightMeasureSpec)
-                if (index == 0) {
-                    topChildHeight = child.measuredHeight
-                }
+            noteChildren.takeLast(visibleCollapsedCount).forEach { child ->
+                measureChild(
+                    child,
+                    childWidthSpec,
+                    heightMeasureSpec
+                )
             }
 
-            desiredHeight += topChildHeight
+            val topCardHeight = noteChildren
+                .lastOrNull()
+                ?.measuredHeight
+                ?: 0
+
+            desiredHeight += topCardHeight
             desiredHeight += (visibleCollapsedCount - 1).coerceAtLeast(0) * stackSpacingPx
 
-            // Остальные тоже можно промерить, чтобы не было сюрпризов при переключении состояния
+            // Остальные тоже можно промерить заранее, чтобы не было скачков при expand
             noteChildren.drop(visibleCollapsedCount).forEach { child ->
-                measureChild(child, exactChildWidthSpec, heightMeasureSpec)
+                measureChild(
+                    child,
+                    childWidthSpec,
+                    heightMeasureSpec
+                )
             }
         }
 
         setMeasuredDimension(
-            resolveSize(width, widthMeasureSpec),
+            measuredWidth,
             resolveSize(desiredHeight, heightMeasureSpec)
         )
     }
 
     override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
         val noteChildren = getNoteChildren()
-        val width = r - l
+        val parentLeft = paddingLeft
+        val parentRight = width - paddingRight
         var currentTop = paddingTop
 
         if (expanded) {
@@ -165,49 +206,56 @@ class NoteStackView @JvmOverloads constructor(
 
             // Элементы, скрытые в collapsed-состоянии через GONE,
             // при раскрытии нужно явно вернуть в VISIBLE
-            noteChildren.forEachIndexed { index, child ->
+            val expandedChildren = noteChildren.asReversed()
+
+            expandedChildren.forEachIndexed { index, child ->
                 child.visibility = VISIBLE
                 child.layout(
-                    paddingLeft,
+                    parentLeft,
                     currentTop,
-                    width - paddingRight,
+                    parentRight,
                     currentTop + child.measuredHeight
                 )
+
                 currentTop += child.measuredHeight
 
-                if (index != noteChildren.lastIndex) {
+                if (index != expandedChildren.lastIndex) {
                     currentTop += expandedItemSpacing
                 }
             }
 
             if (collapseButton.parent == this) {
-                if (noteChildren.isNotEmpty()) {
+                if (expandedChildren.isNotEmpty()) {
                     currentTop += expandedItemSpacing
                 }
 
                 collapseButton.layout(
-                    paddingLeft,
+                    parentLeft,
                     currentTop,
-                    width - paddingRight,
+                    parentRight,
                     currentTop + collapseButton.measuredHeight
                 )
             }
         } else {
             val visibleCollapsedCount = minOf(noteChildren.size, stackMaxVisible)
+            val visibleChildren = noteChildren.takeLast(visibleCollapsedCount)
 
-            noteChildren.take(visibleCollapsedCount).forEachIndexed { index, child ->
+            visibleChildren.forEachIndexed { index, child ->
+                child.visibility = VISIBLE
+
                 val top = currentTop + index * stackSpacingPx
 
                 child.layout(
-                    paddingLeft,
+                    parentLeft,
                     top,
-                    width - paddingRight,
+                    parentRight,
                     top + child.measuredHeight
                 )
             }
 
             // Скрываем остальные, но не удаляем
-            noteChildren.drop(visibleCollapsedCount).forEach { child ->
+            val hiddenChildren = noteChildren.dropLast(visibleCollapsedCount)
+            hiddenChildren.forEach { child ->
                 child.visibility = GONE
             }
 

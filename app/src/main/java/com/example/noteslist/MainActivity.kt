@@ -7,6 +7,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.example.noteslist.domain.model.Note
 import com.example.noteslist.presentation.list.NotesAdapter
 import com.example.noteslist.presentation.list.NotesListMapper
+import java.time.LocalDate
 import java.time.LocalDateTime
 
 class MainActivity : AppCompatActivity() {
@@ -14,6 +15,12 @@ class MainActivity : AppCompatActivity() {
     private lateinit var adapter: NotesAdapter
 
     private var notes: List<Note> = emptyList()
+
+    /**
+     * Храним раскрытые группы по дате вне View,
+     * чтобы состояние не терялось после submitList()
+     */
+    private val expandedDates = mutableSetOf<LocalDate>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -23,7 +30,8 @@ class MainActivity : AppCompatActivity() {
 
         adapter = NotesAdapter(
             onImportantNoteReadChanged = ::onNoteReadChanged,
-            onStackNoteReadChanged = ::onNoteReadChanged
+            onStackNoteReadChanged = ::onNoteReadChanged,
+            onStackExpandedChanged = ::onStackExpandedChanged
         )
 
         recyclerView.layoutManager = LinearLayoutManager(this)
@@ -34,8 +42,11 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun renderNotes() {
-        val items = NotesListMapper.map(notes)
-        adapter.submitItems(items)
+        val items = NotesListMapper.map(
+            notes = notes,
+            expandedDates = expandedDates
+        )
+        adapter.submitList(items)
     }
 
     private fun onNoteReadChanged(noteId: String, isRead: Boolean) {
@@ -49,6 +60,14 @@ class MainActivity : AppCompatActivity() {
         renderNotes()
     }
 
+    private fun onStackExpandedChanged(date: LocalDate, isExpanded: Boolean) {
+        if (isExpanded) {
+            expandedDates += date
+        } else {
+            expandedDates -= date
+        }
+        renderNotes()
+    }
 
     private fun createMockNotes(): List<Note> {
         return listOf(
@@ -106,6 +125,22 @@ class MainActivity : AppCompatActivity() {
                 title = "Еще одна обычная заметка за вчера",
                 text = "Посмотреть варианты структуры RecyclerView с разными типами элементов.",
                 createdAt = LocalDateTime.now().minusDays(1).minusHours(3),
+                isImportant = false,
+                isRead = false
+            ),
+            Note(
+                id = "8",
+                title = "Еще еще одна обычная заметка за вчера",
+                text = "Посмотреть варианты структуры RecyclerView с разными типами элементов.",
+                createdAt = LocalDateTime.now().minusDays(1).minusHours(4),
+                isImportant = false,
+                isRead = false
+            ),
+            Note(
+                id = "9",
+                title = "Еще еще еще одна обычная заметка за вчера",
+                text = "Посмотреть варианты структуры RecyclerView с разными типами элементов.",
+                createdAt = LocalDateTime.now().minusDays(1).minusHours(5),
                 isImportant = false,
                 isRead = false
             ),

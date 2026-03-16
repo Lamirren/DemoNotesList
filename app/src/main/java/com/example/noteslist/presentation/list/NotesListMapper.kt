@@ -1,9 +1,13 @@
 package com.example.noteslist.presentation.list
 
 import com.example.noteslist.domain.model.Note
+import java.time.LocalDate
 
 object NotesListMapper {
-    fun map(notes: List<Note>): List<NotesListItem> {
+    fun map(
+        notes: List<Note>,
+        expandedDates: Set<LocalDate>
+    ): List<NotesListItem> {
         if (notes.isEmpty()) return emptyList()
 
         val groupedByDate = notes
@@ -33,7 +37,8 @@ object NotesListMapper {
                 if (regularNotes.isNotEmpty()) {
                     result += NotesListItem.NotesStackItem(
                         date = date,
-                        notes = regularNotes
+                        notes = regularNotes,
+                        isExpanded = date in expandedDates
                     )
                 }
             }
