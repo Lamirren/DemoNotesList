@@ -5,6 +5,7 @@ import android.view.ViewGroup
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 import com.example.noteslist.presentation.ext.dpToInt
+import com.example.noteslist.presentation.list.NoteListDefaults
 import com.example.noteslist.presentation.list.NotesListItem
 import java.time.format.DateTimeFormatter
 
@@ -21,10 +22,10 @@ class DateHeaderDelegate : AdapterDelegate {
                 textSize = 18f
                 setTypeface(typeface, Typeface.BOLD)
                 setPadding(
-                    dpToInt(4f),
-                    dpToInt(12f),
-                    dpToInt(4f),
-                    dpToInt(12f)
+                    dpToInt(NoteListDefaults.LEFT_PADDING_DP),
+                    dpToInt(NoteListDefaults.TOP_PADDING_DP),
+                    dpToInt(NoteListDefaults.RIGHT_PADDING_DP),
+                    dpToInt(NoteListDefaults.BOTTOM_PADDING_DP)
                 )
             }
         )
