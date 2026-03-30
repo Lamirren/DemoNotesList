@@ -11,14 +11,13 @@ import android.graphics.RectF
 import android.graphics.Shader
 import android.text.TextPaint
 import android.util.AttributeSet
-import android.view.SoundEffectConstants
 import android.view.View
 import androidx.core.content.ContextCompat
 import androidx.core.content.withStyledAttributes
 import com.example.noteslist.R
-import com.example.noteslist.presentation.model.NoteUi
 import com.example.noteslist.presentation.ext.dp
 import com.example.noteslist.presentation.ext.sp
+import com.example.noteslist.presentation.model.NoteUi
 import kotlin.math.ceil
 
 /**
@@ -117,17 +116,23 @@ class NoteView @JvmOverloads constructor(
     private var cachedBodyLayout = TextLayoutHelper.TextLayoutResult(emptyList(), false)
     private var cachedBodyWidthPx = -1
 
-    var onReadToggle: ((Boolean) -> Unit)? = null
+    var onReadLongClick: ((Boolean) -> Unit)? = null
     var onNoteClick: (() -> Unit)? = null
 
     init {
         readAttrs(attrs)
         isClickable = true
         isFocusable = true
+        isLongClickable = true
         updateBackgroundColorByState()
 
         setOnClickListener {
             onNoteClick?.invoke()
+        }
+
+        setOnLongClickListener {
+            onReadLongClick?.invoke(!state.isRead)
+            onReadLongClick != null
         }
     }
 
@@ -158,20 +163,6 @@ class NoteView @JvmOverloads constructor(
 
         updateBackgroundColorByState()
         invalidate()
-    }
-
-    override fun performClick(): Boolean {
-        val handledBySuper = super.performClick()
-
-        if (onReadToggle != null) {
-            if (!handledBySuper) {
-                playSoundEffect(SoundEffectConstants.CLICK)
-            }
-            onReadToggle?.invoke(!state.isRead)
-            return true
-        }
-
-        return handledBySuper
     }
 
     /**

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/main_nav_graph"
+    app:startDestination="@id/notesListFragment">
+
+    <fragment
+        android:id="@+id/notesListFragment"
+        android:name="com.example.noteslist.presentation.list.NotesListFragment"
+        android:label="@string/app_name">
+        <action
+            android:id="@+id/action_notesListFragment_to_noteEditorFragment"
+            app:destination="@id/noteEditorFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/noteEditorFragment"
+        android:name="com.example.noteslist.presentation.editor.NoteEditorFragment"
+        android:label="@string/editor_screen_title">
+        <argument
+            android:name="noteArg"
+            android:defaultValue="@null"
+            app:argType="com.example.noteslist.presentation.navigation.NoteEditorNavArg"
+            app:nullable="true" />
+    </fragment>
+</navigation>

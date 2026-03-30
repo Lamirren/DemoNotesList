@@ -1,4 +1,23 @@
 <resources>
     <string name="app_name">NotesList</string>
     <string name="collapse_button">Свернуть</string>
+    <string name="add_note">Добавить заметку</string>
+    <string name="editor_screen_title">Заметка</string>
+    <string name="new_note_screen_title">Новая заметка</string>
+    <string name="edit_note_screen_title">Редактирование заметки</string>
+    <string name="title_hint">Заголовок</string>
+    <string name="note_text_hint">Текст заметки</string>
+    <string name="important_label">Важно</string>
+    <string name="read_label">Прочитана</string>
+    <string name="created_at_label">Создана</string>
+    <string name="title_required_error">необходимо заполнить</string>
+    <string name="add_button">Добавить</string>
+    <string name="save_button">Сохранить</string>
+    <string name="exit_dialog_title">Выйти из приложения?</string>
+    <string name="exit_dialog_message">Приложение будет закрыто.</string>
+    <string name="exit_dialog_confirm">Выйти</string>
+    <string name="discard_changes_dialog_title">Закрыть окно?</string>
+    <string name="discard_changes_dialog_message">Это приведет к потере введенных данных.</string>
+    <string name="discard_changes_dialog_confirm">Закрыть</string>
+    <string name="cancel">Отмена</string>
 </resources>

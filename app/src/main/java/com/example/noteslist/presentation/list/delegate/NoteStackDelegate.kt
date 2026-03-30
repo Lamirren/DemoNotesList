@@ -10,9 +10,10 @@ import com.example.noteslist.presentation.stackview.NoteStackView
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
-class NotesStackDelegate(
+class NoteStackDelegate(
+    private val onNoteClick: (Note) -> Unit,
     private val onReadChanged: (noteId: String, isRead: Boolean) -> Unit,
-    private val onExpandedChanged: (date: LocalDate, isExpanded: Boolean) -> Unit
+    private val onExpandedChanged: (date: LocalDate, isExpanded: Boolean) -> Unit,
 ) : AdapterDelegate {
     private val timeFormatter = DateTimeFormatter.ofPattern("HH:mm")
 
@@ -39,6 +40,7 @@ class NotesStackDelegate(
             notes = item.notes,
             isExpanded = item.isExpanded,
             timeFormatter = timeFormatter,
+            onNoteClick = onNoteClick,
             onReadChanged = onReadChanged,
             onExpandedChanged = onExpandedChanged
         )
@@ -53,6 +55,7 @@ class NotesStackDelegate(
             notes: List<Note>,
             isExpanded: Boolean,
             timeFormatter: DateTimeFormatter,
+            onNoteClick: (Note) -> Unit,
             onReadChanged: (noteId: String, isRead: Boolean) -> Unit,
             onExpandedChanged: (date: LocalDate, isExpanded: Boolean) -> Unit
         ) {
@@ -64,6 +67,7 @@ class NotesStackDelegate(
                     date = date,
                     note = note,
                     timeFormatter = timeFormatter,
+                    onNoteSelected = onNoteClick,
                     onReadChanged = onReadChanged,
                     onExpandedChanged = onExpandedChanged
                 ) to note.createdAt
@@ -82,31 +86,28 @@ class NotesStackDelegate(
             date: LocalDate,
             note: Note,
             timeFormatter: DateTimeFormatter,
+            onNoteSelected: (Note) -> Unit,
             onReadChanged: (noteId: String, isRead: Boolean) -> Unit,
             onExpandedChanged: (date: LocalDate, isExpanded: Boolean) -> Unit
         ): NoteView {
             var currentNote = note
-            var skipNextReadToggle = false
 
             return NoteView(parent.context).apply {
                 bind(currentNote.toUi(timeFormatter))
 
-                onNoteClick = {
-                    if (!parent.isExpanded()) {
-                        skipNextReadToggle = true
+                this.onNoteClick = {
+                    if (parent.isExpanded()) {
+                        onNoteSelected(currentNote)
+                    } else {
                         parent.setExpanded(true)
                         onExpandedChanged(date, true)
                     }
                 }
 
-                onReadToggle = { newIsRead ->
-                    if (skipNextReadToggle) {
-                        skipNextReadToggle = false
-                    } else {
-                        currentNote = currentNote.copy(isRead = newIsRead)
-                        bind(currentNote.toUi(timeFormatter))
-                        onReadChanged(currentNote.id, newIsRead)
-                    }
+                onReadLongClick = { newIsRead ->
+                    currentNote = currentNote.copy(isRead = newIsRead)
+                    bind(currentNote.toUi(timeFormatter))
+                    onReadChanged(currentNote.id, newIsRead)
                 }
             }
         }

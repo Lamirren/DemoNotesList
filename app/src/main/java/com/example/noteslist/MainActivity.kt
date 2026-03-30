@@ -2,148 +2,168 @@ package com.example.noteslist
 
 import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
-import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.recyclerview.widget.RecyclerView
-import com.example.noteslist.domain.model.Note
-import com.example.noteslist.presentation.list.NotesAdapter
-import com.example.noteslist.presentation.list.NotesListMapper
-import java.time.LocalDate
-import java.time.LocalDateTime
+import androidx.fragment.app.commit
+import androidx.navigation.fragment.NavHostFragment
+import com.example.noteslist.presentation.editor.NoteEditorFragment
+import com.example.noteslist.presentation.editor.NoteEditorFragmentArgs
+import com.example.noteslist.presentation.list.NotesListFragmentDirections
+import com.example.noteslist.presentation.navigation.AdaptiveUi
+import com.example.noteslist.presentation.navigation.NoteEditorNavArg
+import com.example.noteslist.presentation.navigation.NotesHost
 
-class MainActivity : AppCompatActivity() {
-    private lateinit var recyclerView: RecyclerView
-    private lateinit var adapter: NotesAdapter
+class MainActivity : AppCompatActivity(R.layout.activity_main), NotesHost {
 
-    private var notes: List<Note> = emptyList()
-
-    /**
-     * Храним раскрытые группы по дате вне View,
-     * чтобы состояние не терялось после submitList()
-     */
-    private val expandedDates = mutableSetOf<LocalDate>()
+    override val isTwoPane: Boolean
+        get() = resources.configuration.screenWidthDp >= AdaptiveUi.TWO_PANE_MIN_WIDTH_DP
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_main)
-
-        recyclerView = findViewById(R.id.recyclerView)
-
-        adapter = NotesAdapter(
-            onImportantNoteReadChanged = ::onNoteReadChanged,
-            onStackNoteReadChanged = ::onNoteReadChanged,
-            onStackExpandedChanged = ::onStackExpandedChanged
-        )
-
-        recyclerView.layoutManager = LinearLayoutManager(this)
-        recyclerView.adapter = adapter
-
-        notes = createMockNotes()
-        renderNotes()
+        normalizeNavigationState()
     }
 
-    private fun renderNotes() {
-        val items = NotesListMapper.map(
-            notes = notes,
-            expandedDates = expandedDates
-        )
-        adapter.submitList(items)
+    /**
+     * Открывает editor для заметок.
+     *
+     * Поведение зависит от режима:
+     * - two-pane: показываем editor во второй панели;
+     * - single-pane: переходим на обычный экран редактора через NavController.
+     */
+    override fun openEditor(noteArg: NoteEditorNavArg?) {
+        if (isTwoPane) {
+            showEditorInPane(noteArg)
+        } else {
+            val navController = getNavHostFragment().navController
+            navController.navigate(
+                NotesListFragmentDirections.actionNotesListFragmentToNoteEditorFragment(noteArg)
+            )
+        }
     }
 
-    private fun onNoteReadChanged(noteId: String, isRead: Boolean) {
-        notes = notes.map { note ->
-            if (note.id == noteId) {
-                note.copy(isRead = isRead)
-            } else {
-                note
+    /**
+     * Закрывает editor заметок.
+     *
+     * - В two-pane режиме editor живет в detail_container, поэтому просто удаляем фрагмент.
+     * - В single-pane режиме editor находится в back stack Navigation, поэтому делаем navigateUp().
+     */
+    override fun closeEditor() {
+        if (isTwoPane) {
+            val detailFragment = supportFragmentManager.findFragmentById(R.id.detail_container) ?: return
+            supportFragmentManager.commit {
+                remove(detailFragment)
+            }
+        } else {
+            getNavHostFragment().navController.navigateUp()
+        }
+    }
+
+    override fun hasOpenedEditor(): Boolean {
+        return if (isTwoPane) {
+            supportFragmentManager.findFragmentById(R.id.detail_container) != null
+        } else {
+            getNavHostFragment().navController.currentDestination?.id == R.id.noteEditorFragment
+        }
+    }
+
+    /**
+     * Приводит состояние навигации к корректному виду после пересоздания activity.
+     *
+     * Основные ветки:
+     *
+     * 1. Режим two-pane
+     * 2. Режим single-pane
+     */
+    private fun normalizeNavigationState() {
+        val detailFragment = supportFragmentManager.findFragmentById(R.id.detail_container)
+        val navController = getNavHostFragment().navController
+
+        if (isTwoPane) {
+            /**
+             * Сценарий:
+             * до поворота editor был открыт как отдельный экран,
+             * после поворота хотим показать его справа.
+             */
+            if (navController.currentDestination?.id == R.id.noteEditorFragment) {
+                val args = navController.currentBackStackEntry
+                    ?.arguments
+                    ?.let(NoteEditorFragmentArgs::fromBundle)
+                    ?.noteArg
+
+                /**
+                 * Возвращаем nav stack к экрану списка.
+                 * false означает, что сам notesListFragment не удаляем.
+                 */
+                navController.popBackStack(R.id.notesListFragment, false)
+                /**
+                 * Теперь editor открываем уже не через navController,
+                 * а во второй панели.
+                 */
+                showEditorInPane(args)
+            }
+        } else {
+            /**
+             * Сценарий:
+             * до поворота editor был открыт справа в detail_container,
+             * после поворота надо сделать его обычным полноэкранным экраном.
+             */
+            if (detailFragment != null && navController.currentDestination?.id == R.id.notesListFragment) {
+                val args = NoteEditorFragmentArgs.fromBundle(detailFragment.requireArguments()).noteArg
+                navController.navigate(
+                    NotesListFragmentDirections.actionNotesListFragmentToNoteEditorFragment(args)
+                )
+            }
+
+            /**
+             * В single-pane режиме detail_container больше не нужен.
+             * Даже если editor уже был перенесен в nav stack,
+             * старый фрагмент справа нужно удалить.
+             */
+            if (detailFragment != null) {
+                supportFragmentManager.commit {
+                    remove(detailFragment)
+                }
             }
         }
-        renderNotes()
     }
 
-    private fun onStackExpandedChanged(date: LocalDate, isExpanded: Boolean) {
-        if (isExpanded) {
-            expandedDates += date
-        } else {
-            expandedDates -= date
+    /**
+     * Показывает editor в правой панели.
+     *
+     * Если там уже открыт editor и в нем есть несохраненные изменения,
+     * то новый editor не подменяем молча, а сначала просим подтверждение закрыть.
+     */
+    private fun showEditorInPane(noteArg: NoteEditorNavArg?) {
+        val currentEditor = supportFragmentManager.findFragmentById(R.id.detail_container) as? NoteEditorFragment
+        if (currentEditor != null && currentEditor.hasUnsavedChanges()) {
+            currentEditor.confirmCloseForReplacement {
+                replaceEditor(noteArg)
+            }
+            return
         }
-        renderNotes()
+
+        replaceEditor(noteArg)
     }
 
-    private fun createMockNotes(): List<Note> {
-        return listOf(
-            Note(
-                id = "1",
-                title = "Купить продукты, но здесь должна быть длинная строка",
-                text = "Молоко, яйца, хлеб, сыр, кофе. И проверить, не закончились ли батарейки. " +
-                        "Кажется, закончились, рил купить надо",
-                createdAt = LocalDateTime.now().minusMinutes(5),
-                isImportant = false,
-                isRead = false
-            ),
-            Note(
-                id = "2",
-                title = "Созвон с командой",
-                text = "Обсудить текущий прогресс по задаче, зафиксировать блокеры и договориться по следующему шагу",
-                createdAt = LocalDateTime.now().minusMinutes(20),
-                isImportant = true,
-                isRead = true
-            ),
-            Note(
-                id = "3",
-                title = "Идея для приложения",
-                text = "Подумать над тем, как позже вынести хранение заметок в отдельный слой данных и подключить RecyclerView.",
-                createdAt = LocalDateTime.now().minusHours(2),
-                isImportant = false,
-                isRead = false
-            ),
-            Note(
-                id = "4",
-                title = "Срочно оплатить подписку",
-                text = "Проверить дату списания и продлить доступ.",
-                createdAt = LocalDateTime.now().minusMinutes(30),
-                isImportant = true,
-                isRead = false
-            ),
-            Note(
-                id = "5",
-                title = "Важная заметка за вчера",
-                text = "Надо не забыть отправить материалы.",
-                createdAt = LocalDateTime.now().minusDays(1).minusHours(1),
-                isImportant = true,
-                isRead = true
-            ),
-            Note(
-                id = "6",
-                title = "Обычная заметка за вчера",
-                text = "Черновик списка задач на завтра.",
-                createdAt = LocalDateTime.now().minusDays(1).minusHours(2),
-                isImportant = false,
-                isRead = false
-            ),
-            Note(
-                id = "7",
-                title = "Еще одна обычная заметка за вчера",
-                text = "Посмотреть варианты структуры RecyclerView с разными типами элементов.",
-                createdAt = LocalDateTime.now().minusDays(1).minusHours(3),
-                isImportant = false,
-                isRead = false
-            ),
-            Note(
-                id = "8",
-                title = "Еще еще одна обычная заметка за вчера",
-                text = "Посмотреть варианты структуры RecyclerView с разными типами элементов.",
-                createdAt = LocalDateTime.now().minusDays(1).minusHours(4),
-                isImportant = false,
-                isRead = false
-            ),
-            Note(
-                id = "9",
-                title = "Еще еще еще одна обычная заметка за вчера",
-                text = "Посмотреть варианты структуры RecyclerView с разными типами элементов.",
-                createdAt = LocalDateTime.now().minusDays(1).minusHours(5),
-                isImportant = false,
-                isRead = false
-            ),
-        )
+    /**
+     * Полностью заменяет editor во второй панели.
+     *
+     * Каждый раз создается новый экземпляр NoteEditorFragment
+     * с новыми аргументами.
+     */
+    private fun replaceEditor(noteArg: NoteEditorNavArg?) {
+
+        val fragment = NoteEditorFragment().apply {
+            arguments = NoteEditorFragmentArgs(noteArg).toBundle()
+        }
+
+        supportFragmentManager.commit {
+            replace(R.id.detail_container, fragment)
+        }
+    }
+
+    /**
+     * Поиск nav host fragment по id.
+     */
+    private fun getNavHostFragment(): NavHostFragment {
+        return supportFragmentManager.findFragmentById(R.id.nav_host_fragment) as NavHostFragment
     }
 }

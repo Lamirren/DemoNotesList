@@ -9,6 +9,7 @@ import com.example.noteslist.presentation.mapper.toUi
 import java.time.format.DateTimeFormatter
 
 class ImportantNoteDelegate(
+    private val onNoteClick: (Note) -> Unit,
     private val onReadChanged: (noteId: String, isRead: Boolean) -> Unit
 ) : AdapterDelegate {
     private val timeFormatter = DateTimeFormatter.ofPattern("HH:mm")
@@ -31,7 +32,7 @@ class ImportantNoteDelegate(
     override fun onBindViewHolder(holder: RecyclerView.ViewHolder, item: NotesListItem) {
         holder as ViewHolder
         item as NotesListItem.ImportantNoteItem
-        holder.bind(item.note, timeFormatter, onReadChanged)
+        holder.bind(item.note, timeFormatter, onNoteClick, onReadChanged)
     }
 
     private class ViewHolder(
@@ -41,6 +42,7 @@ class ImportantNoteDelegate(
         fun bind(
             note: Note,
             timeFormatter: DateTimeFormatter,
+            onNoteClick: (Note) -> Unit,
             onReadChanged: (noteId: String, isRead: Boolean) -> Unit
         ) {
             var currentNote = note
@@ -48,13 +50,14 @@ class ImportantNoteDelegate(
             noteView.bind(currentNote.toUi(timeFormatter))
 
             noteView.onNoteClick = {
-                val newIsRead = !currentNote.isRead
+                onNoteClick(currentNote)
+            }
+
+            noteView.onReadLongClick = { newIsRead ->
                 currentNote = currentNote.copy(isRead = newIsRead)
                 noteView.bind(currentNote.toUi(timeFormatter))
                 onReadChanged(currentNote.id, newIsRead)
             }
-
-            noteView.onReadToggle = null
         }
     }
 }
