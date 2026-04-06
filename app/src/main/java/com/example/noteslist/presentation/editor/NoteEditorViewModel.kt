@@ -7,9 +7,9 @@ import com.example.noteslist.domain.usecase.AddNoteUseCase
 import com.example.noteslist.domain.usecase.UpdateNoteUseCase
 import com.example.noteslist.presentation.navigation.NoteEditorNavArg
 import com.example.noteslist.presentation.navigation.toLocalDateTime
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -41,7 +41,7 @@ class NoteEditorViewModel(
         get() = _state.asStateFlow()
 
     private val _events = MutableSharedFlow<NoteEditorEvent>()
-    val events: SharedFlow<NoteEditorEvent>
+    val events: Flow<NoteEditorEvent>
         get() = _events.asSharedFlow()
 
     init {
@@ -131,13 +131,21 @@ class NoteEditorViewModel(
 
     private fun updateState(transform: NoteEditorState.() -> NoteEditorState) {
         val updated = _state.value.transform()
-        _state.value = updated.copy(
-            hasChanges = NoteEditorSnapshot(
-                title = updated.title,
-                text = updated.text,
-                isImportant = updated.isImportant,
-                isRead = updated.isRead
-            ) != initialSnapshot
+        val newHasChanges = updated.toSnapshot() != initialSnapshot
+
+        _state.value = if (updated.hasChanges == newHasChanges) {
+            updated
+        } else {
+            updated.copy(hasChanges = newHasChanges)
+        }
+    }
+
+    private fun NoteEditorState.toSnapshot(): NoteEditorSnapshot {
+        return NoteEditorSnapshot(
+            title = title,
+            text = text,
+            isImportant = isImportant,
+            isRead = isRead
         )
     }
 }

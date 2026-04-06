@@ -9,16 +9,13 @@ import java.time.ZoneId
 
 /**
  * Аргументы навигации для экрана создания/редактирования заметки.
+ * @param createdAtMillis Время создания заметки в виде epoch millis. Так его проще хранить и преобразовывать.
  */
 @Parcelize
 data class NoteEditorNavArg(
     val id: String,
     val title: String,
     val text: String,
-    /**
-     * Время создания заметки в виде epoch millis.
-     * Так его проще хранить и преобразовывать.
-     */
     val createdAtMillis: Long,
     val isImportant: Boolean,
     val isRead: Boolean,
