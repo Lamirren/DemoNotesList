@@ -60,16 +60,18 @@ class NoteStackDelegate(
             onExpandedChanged: (date: LocalDate, isExpanded: Boolean) -> Unit
         ) {
             val sortedNotes = notes.sortedByDescending { it.createdAt }
+            val contentSignature = 31 * date.hashCode() + sortedNotes.hashCode()
 
             val noteViews = sortedNotes.map { note ->
                 createNoteView(
                     parent = noteStackView,
-                    date = date,
                     note = note,
                     timeFormatter = timeFormatter,
                     onNoteSelected = onNoteClick,
                     onReadChanged = onReadChanged,
-                    onExpandedChanged = onExpandedChanged
+                    onExpandedChanged = { expanded ->
+                        onExpandedChanged(date, expanded)
+                    }
                 ) to note.createdAt
             }
 
@@ -77,18 +79,20 @@ class NoteStackDelegate(
                 onExpandedChanged(date, expanded)
             }
 
-            noteStackView.setNotes(noteViews)
+            noteStackView.setNotes(
+                noteViewsWithDate = noteViews,
+                contentSignature = contentSignature
+            )
             noteStackView.setExpanded(isExpanded)
         }
 
         private fun createNoteView(
             parent: NoteStackView,
-            date: LocalDate,
             note: Note,
             timeFormatter: DateTimeFormatter,
             onNoteSelected: (Note) -> Unit,
             onReadChanged: (noteId: String, isRead: Boolean) -> Unit,
-            onExpandedChanged: (date: LocalDate, isExpanded: Boolean) -> Unit
+            onExpandedChanged: (Boolean) -> Unit
         ): NoteView {
             var currentNote = note
 
@@ -99,8 +103,8 @@ class NoteStackDelegate(
                     if (parent.isExpanded()) {
                         onNoteSelected(currentNote)
                     } else {
-                        parent.setExpanded(true)
-                        onExpandedChanged(date, true)
+                        parent.expandWithAnimation()
+                        onExpandedChanged(true)
                     }
                 }
 
