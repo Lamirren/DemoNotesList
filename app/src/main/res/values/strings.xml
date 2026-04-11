@@ -9,8 +9,8 @@
     <string name="note_text_hint">Текст заметки</string>
     <string name="important_label">Важно</string>
     <string name="read_label">Прочитана</string>
-    <string name="created_at_label">Создана</string>
-    <string name="title_required_error">необходимо заполнить</string>
+    <string name="created_at_label">Создана: %1$s</string>
+    <string name="title_required_error">Необходимо заполнить</string>
     <string name="add_button">Добавить</string>
     <string name="save_button">Сохранить</string>
     <string name="exit_dialog_title">Выйти из приложения?</string>

@@ -5,21 +5,19 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.CompoundButton
 import androidx.activity.OnBackPressedCallback
-import androidx.core.view.isVisible
-import androidx.core.widget.doAfterTextChanged
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.platform.ComposeView
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.navArgs
 import com.example.noteslist.R
-import com.example.noteslist.databinding.FragmentNoteEditorBinding
 import com.example.noteslist.presentation.ext.appContainer
 import com.example.noteslist.presentation.navigation.NotesHost
-import com.google.android.material.textfield.TextInputEditText
 import kotlinx.coroutines.launch
 
 class NoteEditorFragment : Fragment() {
@@ -40,40 +38,33 @@ class NoteEditorFragment : Fragment() {
         )
     }
 
-    /**
-     * Храним nullable-ссылку, потому что view у Fragment имеет отдельный lifecycle.
-     */
-    private var _binding: FragmentNoteEditorBinding? = null
-
-    private inline fun withBinding(action: FragmentNoteEditorBinding.() -> Unit) {
-        val binding = _binding ?: return
-        action(binding)
-    }
-
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View {
-        val binding = FragmentNoteEditorBinding.inflate(inflater, container, false)
-        _binding = binding
-        return binding.root
+        return ComposeView(requireContext()).apply {
+            setContent {
+                val state = viewModel.state.collectAsStateWithLifecycle().value
+
+                MaterialTheme {
+                    NoteEditorScreen(
+                        state = state,
+                        onTitleChanged = viewModel::onTitleChanged,
+                        onTextChanged = viewModel::onTextChanged,
+                        onImportantChanged = viewModel::onImportantChanged,
+                        onReadChanged = viewModel::onReadChanged,
+                        onSaveClick = viewModel::save
+                    )
+                }
+            }
+        }
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-
-        setupUi()
-        observeState()
-        observeEvents()
         setupBackPressHandler()
-    }
-
-    override fun onDestroyView() {
-        // Обнуляем binding раньше super.onDestroyView(),
-        // чтобы не держать ссылку на уничтоженную view.
-        _binding = null
-        super.onDestroyView()
+        observeEvents()
     }
 
     /**
@@ -114,42 +105,6 @@ class NoteEditorFragment : Fragment() {
     }
 
     /**
-     * Навешивает обработчики пользовательского ввода.
-     */
-    private fun setupUi() = withBinding {
-        titleInputEditText.doAfterTextChanged { editable ->
-            viewModel.onTitleChanged(editable?.toString().orEmpty())
-        }
-
-        noteTextInputEditText.doAfterTextChanged { editable ->
-            viewModel.onTextChanged(editable?.toString().orEmpty())
-        }
-
-        importantCheckBox.setOnCheckedChangeListener { _, isChecked ->
-            viewModel.onImportantChanged(isChecked)
-        }
-
-        readCheckBox.setOnCheckedChangeListener { _, isChecked ->
-            viewModel.onReadChanged(isChecked)
-        }
-
-        saveButton.setOnClickListener {
-            viewModel.save()
-        }
-    }
-
-    /**
-     * Подписка на state экрана.
-     */
-    private fun observeState() {
-        viewLifecycleOwner.lifecycleScope.launch {
-            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                viewModel.state.collect(::render)
-            }
-        }
-    }
-
-    /**
      * Подписка на одноразовые события.
      */
     private fun observeEvents() {
@@ -182,31 +137,6 @@ class NoteEditorFragment : Fragment() {
     }
 
     /**
-     * Отрисовывает текущее состояние editor-экрана.
-     */
-    private fun render(state: NoteEditorState) = withBinding {
-        screenTitleTextView.text = getString(
-            if (state.isEditMode) {
-                R.string.edit_note_screen_title
-            } else {
-                R.string.new_note_screen_title
-            }
-        )
-
-        titleInputEditText.setTextIfDifferent(state.title)
-        noteTextInputEditText.setTextIfDifferent(state.text)
-        importantCheckBox.setCheckedIfDifferent(state.isImportant)
-        readCheckBox.setCheckedIfDifferent(state.isRead)
-
-        titleErrorTextView.isVisible = state.titleError
-        editOnlyGroup.isVisible = state.isEditMode
-        createdAtValueTextView.text = state.createdAtText.orEmpty()
-        saveButton.setText(
-            if (state.isEditMode) R.string.save_button else R.string.add_button
-        )
-    }
-
-    /**
      * Диалог подтверждения закрытия editor при несохраненных изменениях.
      */
     private fun showDiscardChangesDialog() {
@@ -223,19 +153,5 @@ class NoteEditorFragment : Fragment() {
     private fun closeEditor() {
         val host = activity as? NotesHost ?: return
         host.closeEditor()
-    }
-}
-
-private fun TextInputEditText.setTextIfDifferent(value: String) {
-    val current = text?.toString().orEmpty()
-    if (current != value) {
-        setText(value)
-        setSelection(text?.length ?: 0)
-    }
-}
-
-private fun CompoundButton.setCheckedIfDifferent(value: Boolean) {
-    if (isChecked != value) {
-        isChecked = value
     }
 }
