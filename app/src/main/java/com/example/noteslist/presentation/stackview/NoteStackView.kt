@@ -10,6 +10,7 @@ import android.util.AttributeSet
 import android.view.View
 import android.view.ViewGroup
 import androidx.core.content.withStyledAttributes
+import androidx.core.view.doOnNextLayout
 import androidx.core.view.isNotEmpty
 import com.example.noteslist.R
 import com.example.noteslist.presentation.ext.dp
@@ -33,6 +34,10 @@ class NoteStackView @JvmOverloads constructor(
 
     private var expanded: Boolean = false
 
+    private var pendingExpandedChangeNotification: Boolean? = null
+    private var pendingNotifyOnNextLayout: Boolean? = null
+    private var shouldSettleOnNextLayout: Boolean = false
+
     private var animationState: NoteStackAnimationState = NoteStackAnimationState.IDLE
     private var animatedHeightOverride: Int? = null
     private var stackAnimator: AnimatorSet? = null
@@ -49,7 +54,6 @@ class NoteStackView @JvmOverloads constructor(
             setOnClickListener {
                 if (!isAnimationRunning()) {
                     collapseWithAnimation()
-                    onExpandedChanged?.invoke(false)
                 }
             }
         }
@@ -60,11 +64,12 @@ class NoteStackView @JvmOverloads constructor(
 
         isClickable = true
         isFocusable = true
+        clipChildren = false
+        clipToPadding = false
 
         setOnClickListener {
             if (!expanded && !isAnimationRunning()) {
                 expandWithAnimation()
-                onExpandedChanged?.invoke(true)
             }
         }
     }
@@ -122,6 +127,7 @@ class NoteStackView @JvmOverloads constructor(
         if (isTransitioningTo(expanded)) return
         if (this.expanded == expanded && !isAnimationRunning()) return
 
+        pendingExpandedChangeNotification = null
         cancelRunningAnimations()
         resetAnimationState()
         this.expanded = expanded
@@ -146,12 +152,12 @@ class NoteStackView @JvmOverloads constructor(
 
         cancelRunningAnimations()
         resetAnimationState()
+        pendingExpandedChangeNotification = true
         expanded = true
         addCollapseButtonIfNeeded()
         prepareCollapseButtonForAnimation()
         animationState = NoteStackAnimationState.PENDING_EXPAND
         requestLayout()
-        invalidate()
     }
 
     /**
@@ -162,12 +168,12 @@ class NoteStackView @JvmOverloads constructor(
 
         cancelRunningAnimations()
         resetAnimationState()
+        pendingExpandedChangeNotification = false
         expanded = false
         addCollapseButtonIfNeeded()
         prepareCollapseButtonForExpandedState()
         animationState = NoteStackAnimationState.PENDING_COLLAPSE
         requestLayout()
-        invalidate()
     }
 
     private fun addCollapseButtonIfNeeded() {
@@ -559,15 +565,21 @@ class NoteStackView @JvmOverloads constructor(
         if (animationState == NoteStackAnimationState.EXPANDING) {
             animationState = NoteStackAnimationState.IDLE
         }
-        animatedHeightOverride = null
-        resetChildTranslations()
 
-        if (!cancelled && expanded) {
-            prepareCollapseButtonForExpandedState()
+        animatedHeightOverride = null
+
+        val shouldNotify = !cancelled && expanded && pendingExpandedChangeNotification == true
+        pendingExpandedChangeNotification = null
+
+        if (!cancelled) {
+            shouldSettleOnNextLayout = true
+        }
+        if (shouldNotify) {
+            pendingNotifyOnNextLayout = true
         }
 
         requestLayout()
-        invalidate()
+        schedulePostAnimationSettleIfNeeded()
     }
 
     /**
@@ -578,17 +590,21 @@ class NoteStackView @JvmOverloads constructor(
         if (animationState == NoteStackAnimationState.COLLAPSING) {
             animationState = NoteStackAnimationState.IDLE
         }
-        animatedHeightOverride = null
-        resetChildTranslations()
 
-        if (!cancelled && !expanded) {
-            removeCollapseButtonIfNeeded()
-        } else if (expanded) {
-            prepareCollapseButtonForExpandedState()
+        animatedHeightOverride = null
+
+        val shouldNotify = !cancelled && !expanded && pendingExpandedChangeNotification == false
+        pendingExpandedChangeNotification = null
+
+        if (!cancelled) {
+            shouldSettleOnNextLayout = true
+        }
+        if (shouldNotify) {
+            pendingNotifyOnNextLayout = false
         }
 
         requestLayout()
-        invalidate()
+        schedulePostAnimationSettleIfNeeded()
     }
 
     private fun createLayoutCalculator(): NoteStackLayoutCalculator {
@@ -642,6 +658,9 @@ class NoteStackView @JvmOverloads constructor(
     private fun resetAnimationState() {
         animationState = NoteStackAnimationState.IDLE
         animatedHeightOverride = null
+        pendingExpandedChangeNotification = null
+        pendingNotifyOnNextLayout = null
+        shouldSettleOnNextLayout = false
     }
 
     private fun cancelRunningAnimations() {
@@ -666,6 +685,28 @@ class NoteStackView @JvmOverloads constructor(
             }
         }
         return result
+    }
+
+    private fun schedulePostAnimationSettleIfNeeded() {
+        if (!shouldSettleOnNextLayout && pendingNotifyOnNextLayout == null) return
+
+        doOnNextLayout {
+            if (shouldSettleOnNextLayout) {
+                shouldSettleOnNextLayout = false
+                resetChildTranslations()
+
+                if (!expanded) {
+                    removeCollapseButtonIfNeeded()
+                } else if (collapseButton.parent == this) {
+                    prepareCollapseButtonForExpandedState()
+                }
+            }
+
+            pendingNotifyOnNextLayout?.let { value ->
+                pendingNotifyOnNextLayout = null
+                onExpandedChanged?.invoke(value)
+            }
+        }
     }
 
     fun isExpanded(): Boolean = expanded

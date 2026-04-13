@@ -12,6 +12,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import androidx.recyclerview.widget.SimpleItemAnimator
 import com.example.noteslist.R
 import com.example.noteslist.presentation.ext.appContainer
 import com.example.noteslist.presentation.navigation.NoteEditorNavArg
@@ -59,9 +60,8 @@ class NotesListFragment : Fragment(R.layout.fragment_notes_list) {
         recyclerView.apply {
             layoutManager = LinearLayoutManager(requireContext())
             adapter = notesAdapter
-            addOnScrollListener(createFabScrollListener())
+            (itemAnimator as? SimpleItemAnimator)?.supportsChangeAnimations = false
         }
-
         addNoteFab.setOnClickListener {
             openEditor(noteArg = null)
         }
@@ -87,18 +87,6 @@ class NotesListFragment : Fragment(R.layout.fragment_notes_list) {
             findNavController().navigate(
                 NotesListFragmentDirections.actionNotesListFragmentToNoteEditorFragment(noteArg)
             )
-        }
-    }
-
-    private fun createFabScrollListener(): RecyclerView.OnScrollListener {
-        return object : RecyclerView.OnScrollListener() {
-            override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
-                when {
-                    dy > 0 && addNoteFab.isShown -> addNoteFab.hide()
-                    dy < 0 && !addNoteFab.isShown -> addNoteFab.show()
-                    dy == 0 && !recyclerView.canScrollVertically(1) -> addNoteFab.show()
-                }
-            }
         }
     }
 

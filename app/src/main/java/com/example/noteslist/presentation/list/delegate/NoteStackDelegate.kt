@@ -69,9 +69,6 @@ class NoteStackDelegate(
                     timeFormatter = timeFormatter,
                     onNoteSelected = onNoteClick,
                     onReadChanged = onReadChanged,
-                    onExpandedChanged = { expanded ->
-                        onExpandedChanged(date, expanded)
-                    }
                 ) to note.createdAt
             }
 
@@ -92,7 +89,6 @@ class NoteStackDelegate(
             timeFormatter: DateTimeFormatter,
             onNoteSelected: (Note) -> Unit,
             onReadChanged: (noteId: String, isRead: Boolean) -> Unit,
-            onExpandedChanged: (Boolean) -> Unit
         ): NoteView {
             var currentNote = note
 
@@ -104,7 +100,6 @@ class NoteStackDelegate(
                         onNoteSelected(currentNote)
                     } else {
                         parent.expandWithAnimation()
-                        onExpandedChanged(true)
                     }
                 }
 
