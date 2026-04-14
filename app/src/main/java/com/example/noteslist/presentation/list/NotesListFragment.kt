@@ -61,6 +61,7 @@ class NotesListFragment : Fragment(R.layout.fragment_notes_list) {
             layoutManager = LinearLayoutManager(requireContext())
             adapter = notesAdapter
             (itemAnimator as? SimpleItemAnimator)?.supportsChangeAnimations = false
+            addOnScrollListener(createFabScrollListener())
         }
         addNoteFab.setOnClickListener {
             openEditor(noteArg = null)
@@ -87,6 +88,18 @@ class NotesListFragment : Fragment(R.layout.fragment_notes_list) {
             findNavController().navigate(
                 NotesListFragmentDirections.actionNotesListFragmentToNoteEditorFragment(noteArg)
             )
+        }
+    }
+
+    private fun createFabScrollListener(): RecyclerView.OnScrollListener {
+        return object : RecyclerView.OnScrollListener() {
+            override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
+                when {
+                    dy > 0 && addNoteFab.isShown -> addNoteFab.hide()
+                    dy < 0 && !addNoteFab.isShown -> addNoteFab.show()
+                    dy == 0 && !recyclerView.canScrollVertically(1) -> addNoteFab.show()
+                }
+            }
         }
     }
 
