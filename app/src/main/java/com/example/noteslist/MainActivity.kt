@@ -1,20 +1,23 @@
 package com.example.noteslist
 
 import android.os.Bundle
+import android.view.View
 import androidx.appcompat.app.AppCompatActivity
 import androidx.fragment.app.commit
 import androidx.navigation.fragment.NavHostFragment
 import com.example.noteslist.presentation.editor.NoteEditorFragment
 import com.example.noteslist.presentation.editor.NoteEditorFragmentArgs
 import com.example.noteslist.presentation.list.NotesListFragmentDirections
-import com.example.noteslist.presentation.navigation.AdaptiveUi
 import com.example.noteslist.presentation.navigation.NoteEditorNavArg
 import com.example.noteslist.presentation.navigation.NotesHost
 
 class MainActivity : AppCompatActivity(R.layout.activity_main), NotesHost {
 
     override val isTwoPane: Boolean
-        get() = resources.configuration.screenWidthDp >= AdaptiveUi.TWO_PANE_MIN_WIDTH_DP
+        get() = detailContainer?.isShown == true
+
+    private val detailContainer: View?
+        get() = findViewById(R.id.detail_container)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

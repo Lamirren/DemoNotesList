@@ -9,7 +9,6 @@ import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
-import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.recyclerview.widget.SimpleItemAnimator
@@ -82,13 +81,7 @@ class NotesListFragment : Fragment(R.layout.fragment_notes_list) {
 
     private fun openEditor(noteArg: NoteEditorNavArg?) {
         val host = requireActivity() as NotesHost
-        if (host.isTwoPane) {
-            host.openEditor(noteArg)
-        } else {
-            findNavController().navigate(
-                NotesListFragmentDirections.actionNotesListFragmentToNoteEditorFragment(noteArg)
-            )
-        }
+        host.openEditor(noteArg)
     }
 
     private fun createFabScrollListener(): RecyclerView.OnScrollListener {
