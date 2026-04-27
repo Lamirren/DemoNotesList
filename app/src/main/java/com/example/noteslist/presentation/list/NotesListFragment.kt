@@ -3,6 +3,7 @@ package com.example.noteslist.presentation.list
 import android.app.AlertDialog
 import android.os.Bundle
 import android.view.View
+import android.widget.EditText
 import androidx.activity.OnBackPressedCallback
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
@@ -27,6 +28,7 @@ class NotesListFragment : Fragment(R.layout.fragment_notes_list) {
     }
 
     private lateinit var recyclerView: RecyclerView
+    private lateinit var searchEditText: EditText
     private lateinit var addNoteFab: FloatingActionButton
     private lateinit var notesAdapter: NotesAdapter
 
@@ -35,6 +37,7 @@ class NotesListFragment : Fragment(R.layout.fragment_notes_list) {
 
         recyclerView = view.findViewById(R.id.recyclerView)
         addNoteFab = view.findViewById(R.id.addNoteFab)
+        searchEditText = view.findViewById(R.id.searchEditText)
 
         requireActivity().onBackPressedDispatcher.addCallback(
             viewLifecycleOwner,
@@ -59,9 +62,16 @@ class NotesListFragment : Fragment(R.layout.fragment_notes_list) {
             (itemAnimator as? SimpleItemAnimator)?.supportsChangeAnimations = false
             addOnScrollListener(createFabScrollListener())
         }
-        addNoteFab.setOnClickListener {
-            openEditor(noteArg = null)
-        }
+
+        searchEditText.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                viewModel.onSearchQueryChanged(s?.toString().orEmpty())
+            }
+            override fun afterTextChanged(s: android.text.Editable?) = Unit
+        })
+
+        addNoteFab.setOnClickListener { openEditor(noteArg = null) }
 
         observeItems()
     }
@@ -69,16 +79,15 @@ class NotesListFragment : Fragment(R.layout.fragment_notes_list) {
     private fun observeItems() {
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                viewModel.items.collect { items ->
-                    notesAdapter.submitList(items)
+                viewModel.state.collect { state ->
+                    notesAdapter.submitList(state.items)
                 }
             }
         }
     }
 
     private fun openEditor(noteArg: NoteEditorNavArg?) {
-        val host = requireActivity() as NotesHost
-        host.openEditor(noteArg)
+        (requireActivity() as NotesHost).openEditor(noteArg)
     }
 
     private fun createFabScrollListener(): RecyclerView.OnScrollListener {

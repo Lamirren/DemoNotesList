@@ -48,12 +48,12 @@ fun NoteEditorScreen(
             modifier = Modifier.fillMaxWidth(),
             label = { Text(stringResource(R.string.title_hint)) },
             singleLine = true,
-            isError = state.titleError
+            isError = state.titleRequiredError || state.titleTooLongError
         )
 
-        if (state.titleError) {
+        if (state.titleRequiredError || state.titleTooLongError) {
             Text(
-                text = stringResource(R.string.title_required_error),
+                text = stringResource(if (state.titleTooLongError) R.string.title_too_long_error else R.string.title_required_error),
                 color = MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.bodySmall
             )

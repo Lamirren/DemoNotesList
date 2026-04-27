@@ -7,6 +7,7 @@ data class NoteEditorState(
     val isRead: Boolean = false,
     val createdAtText: String? = null,
     val isEditMode: Boolean = false,
-    val titleError: Boolean = false,
+    val titleRequiredError: Boolean = false,
+    val titleTooLongError: Boolean = false,
     val hasChanges: Boolean = false,
 )

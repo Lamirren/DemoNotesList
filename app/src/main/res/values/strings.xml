@@ -20,4 +20,6 @@
     <string name="discard_changes_dialog_message">Это приведет к потере введенных данных.</string>
     <string name="discard_changes_dialog_confirm">Закрыть</string>
     <string name="cancel">Отмена</string>
+    <string name="title_too_long_error">Слишком длинный заголовок, нужно сократить</string>
+    <string name="search_hint">Поиск по заголовку</string>
 </resources>

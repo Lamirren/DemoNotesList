@@ -5,15 +5,23 @@ import androidx.lifecycle.viewModelScope
 import com.example.noteslist.domain.model.Note
 import com.example.noteslist.domain.usecase.AddNoteUseCase
 import com.example.noteslist.domain.usecase.UpdateNoteUseCase
+import com.example.noteslist.domain.validation.NoteValidationPolicy.MAX_TITLE_LENGTH
 import com.example.noteslist.presentation.navigation.NoteEditorNavArg
 import com.example.noteslist.presentation.navigation.toLocalDateTime
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.time.format.DateTimeFormatter
 
 data class NoteEditorSnapshot(
@@ -27,14 +35,15 @@ sealed interface NoteEditorEvent {
     data object Close : NoteEditorEvent
 }
 
+@OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
 class NoteEditorViewModel(
     private val noteArg: NoteEditorNavArg?,
     private val addNoteUseCase: AddNoteUseCase,
-    private val updateNoteUseCase: UpdateNoteUseCase
+    private val updateNoteUseCase: UpdateNoteUseCase,
 ) : ViewModel() {
-
     private val formatter = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm")
     private val initialSnapshot: NoteEditorSnapshot
+    private val titleValidationFlow = MutableStateFlow(noteArg?.title.orEmpty())
 
     private val _state: MutableStateFlow<NoteEditorState>
     val state: StateFlow<NoteEditorState>
@@ -66,38 +75,32 @@ class NoteEditorViewModel(
                 hasChanges = false
             )
         )
+        viewModelScope.launch {
+            titleValidationFlow
+                .debounce(SEARCH_DEBOUNCE_MS)
+                .distinctUntilChanged()
+                .mapLatest { title -> withContext(Dispatchers.Default) { title.length > MAX_TITLE_LENGTH } }
+                .collect { isTooLong -> updateState { copy(titleTooLongError = isTooLong) } }
+        }
     }
 
     fun onTitleChanged(value: String) {
-        updateState {
-            copy(title = value, titleError = false)
-        }
+        updateState { copy(title = value, titleRequiredError = false) }
+        titleValidationFlow.value = value
     }
 
-    fun onTextChanged(value: String) {
-        updateState {
-            copy(text = value)
-        }
-    }
-
-    fun onImportantChanged(value: Boolean) {
-        updateState {
-            copy(isImportant = value)
-        }
-    }
-
-    fun onReadChanged(value: Boolean) {
-        updateState {
-            copy(isRead = value)
-        }
-    }
+    fun onTextChanged(value: String) = updateState { copy(text = value) }
+    fun onImportantChanged(value: Boolean) = updateState { copy(isImportant = value) }
+    fun onReadChanged(value: Boolean) = updateState { copy(isRead = value) }
 
     fun save() {
         val current = _state.value
         val trimmedTitle = current.title.trim()
-
-        if (trimmedTitle.isEmpty()) {
-            _state.value = current.copy(titleError = true)
+        if (trimmedTitle.isEmpty() || current.titleTooLongError || current.title.length > MAX_TITLE_LENGTH) {
+            _state.value = current.copy(
+                titleRequiredError = trimmedTitle.isEmpty(),
+                titleTooLongError = current.title.length > MAX_TITLE_LENGTH
+            )
             return
         }
 
@@ -147,5 +150,9 @@ class NoteEditorViewModel(
             isImportant = isImportant,
             isRead = isRead
         )
+    }
+
+    companion object {
+        private const val SEARCH_DEBOUNCE_MS = 150L
     }
 }
