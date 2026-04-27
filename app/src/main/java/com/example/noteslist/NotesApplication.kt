@@ -2,23 +2,14 @@ package com.example.noteslist
 
 import android.app.Application
 import com.example.noteslist.data.InMemoryNoteRepository
-import com.example.noteslist.domain.usecase.AddNoteUseCase
-import com.example.noteslist.domain.usecase.ObserveNotesUseCase
-import com.example.noteslist.domain.usecase.ToggleNoteReadUseCase
-import com.example.noteslist.domain.usecase.UpdateNoteUseCase
+import com.example.noteslist.di.AppContainer
 
-// Простой и ручной DI
 class NotesApplication : Application() {
     val appContainer: AppContainer by lazy {
-        AppContainer()
+        val noteRepository = InMemoryNoteRepository()
+
+        AppContainer(
+            noteRepository = noteRepository,
+        )
     }
-}
-
-class AppContainer {
-    private val noteRepository = InMemoryNoteRepository()
-
-    val observeNotesUseCase = ObserveNotesUseCase(noteRepository)
-    val addNoteUseCase = AddNoteUseCase(noteRepository)
-    val updateNoteUseCase = UpdateNoteUseCase(noteRepository)
-    val toggleNoteReadUseCase = ToggleNoteReadUseCase(noteRepository)
 }

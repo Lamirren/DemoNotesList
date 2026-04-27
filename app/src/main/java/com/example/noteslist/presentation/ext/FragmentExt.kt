@@ -2,8 +2,8 @@ package com.example.noteslist.presentation.ext
 
 import android.content.Context
 import androidx.fragment.app.Fragment
-import com.example.noteslist.AppContainer
 import com.example.noteslist.NotesApplication
+import com.example.noteslist.di.AppContainer
 
 /**
  * Возвращает AppContainer приложения из Context.

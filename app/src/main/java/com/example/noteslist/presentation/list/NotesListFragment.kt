@@ -23,10 +23,7 @@ import kotlinx.coroutines.launch
 class NotesListFragment : Fragment(R.layout.fragment_notes_list) {
 
     private val viewModel: NotesListViewModel by viewModels {
-        NotesListViewModelFactory(
-            observeNotesUseCase = appContainer.observeNotesUseCase,
-            toggleNoteReadUseCase = appContainer.toggleNoteReadUseCase
-        )
+        appContainer.notesListComponent().viewModelFactory()
     }
 
     private lateinit var recyclerView: RecyclerView
@@ -53,7 +50,7 @@ class NotesListFragment : Fragment(R.layout.fragment_notes_list) {
                 openEditor(note.toNavArg())
             },
             onNoteReadChanged = viewModel::onNoteReadChanged,
-            onStackExpandedChanged = viewModel::onStackExpandedChanged
+            onStackExpandedChanged = viewModel::onStackExpandedChanged,
         )
 
         recyclerView.apply {

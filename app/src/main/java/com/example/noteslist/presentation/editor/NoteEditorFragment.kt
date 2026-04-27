@@ -33,11 +33,7 @@ class NoteEditorFragment : Fragment() {
     private val args: NoteEditorFragmentArgs by navArgs()
 
     private val viewModel: NoteEditorViewModel by viewModels {
-        NoteEditorViewModelFactory(
-            noteArg = args.noteArg,
-            addNoteUseCase = appContainer.addNoteUseCase,
-            updateNoteUseCase = appContainer.updateNoteUseCase
-        )
+        appContainer.noteEditorComponent(args.noteArg).viewModelFactory()
     }
 
     override fun onCreateView(
