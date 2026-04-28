@@ -94,6 +94,6 @@ class NotesListViewModel(
     companion object {
         const val STOP_TIMEOUT_MILLIS = 5_000L
         const val SEARCH_DEBOUNCE_MILLIS = 300L
-        const val SHIMMER_DELAY = 5000L
+        const val SHIMMER_DELAY = 500L
     }
 }
