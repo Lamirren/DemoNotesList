@@ -15,4 +15,12 @@
         <item name="noteBackgroundColor">@color/note_bg_read</item>
     </style>
 
+    <style name="ShimmerPlaceholder">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">96dp</item>
+        <item name="android:layout_marginBottom">12dp</item>
+        <item name="android:background">#DDDDDD</item>
+        <item name="android:alpha">0.55</item>
+    </style>
+
 </resources>

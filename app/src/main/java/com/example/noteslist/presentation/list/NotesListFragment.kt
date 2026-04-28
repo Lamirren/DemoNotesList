@@ -33,14 +33,16 @@ class NotesListFragment : Fragment(R.layout.fragment_notes_list) {
     private lateinit var addNoteFab: FloatingActionButton
     private lateinit var notesAdapter: NotesAdapter
     private lateinit var settingsFab: FloatingActionButton
+    private lateinit var shimmerView: View
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
         recyclerView = view.findViewById(R.id.recyclerView)
-        addNoteFab = view.findViewById(R.id.addNoteFab)
         searchEditText = view.findViewById(R.id.searchEditText)
+        addNoteFab = view.findViewById(R.id.addNoteFab)
         settingsFab = view.findViewById(R.id.settingsFab)
+        shimmerView = view.findViewById(R.id.shimmerContainer)
 
         requireActivity().onBackPressedDispatcher.addCallback(
             viewLifecycleOwner,
@@ -82,15 +84,17 @@ class NotesListFragment : Fragment(R.layout.fragment_notes_list) {
             SettingsDialogFragment().show(childFragmentManager, SettingsDialogFragment.TAG)
         }
 
-        observeItems()
+        observeState()
     }
 
-    private fun observeItems() {
+    private fun observeState() {
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewModel.state.collect { state ->
                     notesAdapter.stackSettings = state.stackSettings
                     notesAdapter.submitList(state.items)
+                    shimmerView.visibility = if (state.isLoading) View.VISIBLE else View.GONE
+                    recyclerView.visibility = if (state.isLoading) View.GONE else View.VISIBLE
                 }
             }
         }

@@ -18,6 +18,12 @@ class SharedPrefsSettingsRepository(
 
     override fun currentStackSettings(): StackSettings = _stackSettings.value
 
+    override fun shouldShowFirstLaunchShimmer(): Boolean = prefs.getBoolean(KEY_SHOW_SHIMMER, true)
+
+    override suspend fun setFirstLaunchShimmerShown() = withContext(ioDispatcher) {
+        prefs.edit { putBoolean(KEY_SHOW_SHIMMER, false) }
+    }
+
     override suspend fun updateStackSettings(settings: StackSettings) = withContext(ioDispatcher) {
         prefs.edit {
             putInt(KEY_STACK_SPACING, settings.stackSpacingDp)
@@ -34,5 +40,6 @@ class SharedPrefsSettingsRepository(
     private companion object {
         const val KEY_STACK_SPACING = "stack_spacing"
         const val KEY_STACK_MAX_VISIBLE = "stack_max_visible"
+        const val KEY_SHOW_SHIMMER = "show_first_launch_shimmer"
     }
 }

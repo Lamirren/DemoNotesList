@@ -29,6 +29,19 @@
                 android:layout_height="match_parent"
                 android:clipToPadding="false"
                 android:padding="16dp" />
+
+            <LinearLayout
+                android:id="@+id/shimmerContainer"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:orientation="vertical"
+                android:padding="16dp"
+                android:visibility="gone">
+
+                <View style="@style/ShimmerPlaceholder" />
+                <View style="@style/ShimmerPlaceholder" />
+                <View style="@style/ShimmerPlaceholder" />
+            </LinearLayout>
         </FrameLayout>
     </LinearLayout>
 

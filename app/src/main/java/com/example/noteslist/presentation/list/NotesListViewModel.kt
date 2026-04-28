@@ -5,8 +5,10 @@ import androidx.lifecycle.viewModelScope
 import com.example.noteslist.domain.usecase.ObserveNotesUseCase
 import com.example.noteslist.domain.usecase.SeedDemoNotesUseCase
 import com.example.noteslist.domain.usecase.ToggleNoteReadUseCase
+import com.example.noteslist.domain.usecase.settings.FirstLaunchShimmerUseCase
 import com.example.noteslist.domain.usecase.settings.ObserveStackSettingsUseCase
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
@@ -23,10 +25,12 @@ class NotesListViewModel(
     private val toggleNoteReadUseCase: ToggleNoteReadUseCase,
     private val seedDemoNotesUseCase: SeedDemoNotesUseCase,
     observeStackSettingsUseCase: ObserveStackSettingsUseCase,
+    private val firstLaunchShimmerUseCase: FirstLaunchShimmerUseCase,
 ) : ViewModel() {
 
     private val expandedDates = MutableStateFlow<Set<LocalDate>>(emptySet())
     private val rawSearchQuery = MutableStateFlow("")
+    private val loading = MutableStateFlow(firstLaunchShimmerUseCase.shouldShow())
 
     private val searchQuery = rawSearchQuery
         .map { it.trim() }
@@ -38,7 +42,8 @@ class NotesListViewModel(
         expandedDates,
         searchQuery,
         observeStackSettingsUseCase(),
-    ) { notes, expanded, query, stackSettings ->
+        loading,
+    ) { notes, expanded, query, stackSettings, isLoading ->
         val filteredNotes = if (query.isBlank()) {
             notes
         } else {
@@ -47,16 +52,26 @@ class NotesListViewModel(
         NotesListState(
             items = NotesListMapper.map(filteredNotes, expanded),
             stackSettings = stackSettings,
+            isLoading = isLoading,
         )
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
-        NotesListState()
+        NotesListState(isLoading = loading.value)
     )
 
     init {
         viewModelScope.launch {
-            seedDemoNotesUseCase()
+            if (loading.value) {
+                val startedAt = System.currentTimeMillis()
+                seedDemoNotesUseCase()
+                val elapsed = System.currentTimeMillis() - startedAt
+                if (elapsed < SHIMMER_DELAY) delay(SHIMMER_DELAY - elapsed)
+                firstLaunchShimmerUseCase.markShown()
+                loading.value = false
+            } else {
+                seedDemoNotesUseCase()
+            }
         }
     }
 
@@ -79,5 +94,6 @@ class NotesListViewModel(
     companion object {
         const val STOP_TIMEOUT_MILLIS = 5_000L
         const val SEARCH_DEBOUNCE_MILLIS = 300L
+        const val SHIMMER_DELAY = 5000L
     }
 }
