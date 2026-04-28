@@ -26,7 +26,7 @@ class NotesListViewModel(
 
     private val searchQuery = rawSearchQuery
         .map { it.trim() }
-        .debounce(300)
+        .debounce(SEARCH_DEBOUNCE_MILLIS)
         .distinctUntilChanged()
 
     val state = combine(
@@ -44,7 +44,7 @@ class NotesListViewModel(
         )
     }.stateIn(
         scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(5_000),
+        started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
         NotesListState()
     )
 
@@ -62,5 +62,10 @@ class NotesListViewModel(
         expandedDates.value = expandedDates.value.toMutableSet().apply {
             if (isExpanded) add(date) else remove(date)
         }
+    }
+
+    companion object {
+        const val STOP_TIMEOUT_MILLIS = 5_000L
+        const val SEARCH_DEBOUNCE_MILLIS = 300L
     }
 }
