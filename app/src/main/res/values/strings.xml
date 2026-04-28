@@ -22,4 +22,7 @@
     <string name="cancel">Отмена</string>
     <string name="title_too_long_error">Слишком длинный заголовок, нужно сократить</string>
     <string name="search_hint">Поиск по заголовку</string>
+    <string name="settings_title">Настройки</string>
+    <string name="stack_spacing_label">Расстояние между элементами стопки, dp</string>
+    <string name="stack_max_visible_label">Максимум видимых заметок в стопке</string>
 </resources>

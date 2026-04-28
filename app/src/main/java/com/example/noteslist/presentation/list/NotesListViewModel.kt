@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.noteslist.domain.usecase.ObserveNotesUseCase
 import com.example.noteslist.domain.usecase.SeedDemoNotesUseCase
 import com.example.noteslist.domain.usecase.ToggleNoteReadUseCase
+import com.example.noteslist.domain.usecase.settings.ObserveStackSettingsUseCase
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -21,6 +22,7 @@ class NotesListViewModel(
     observeNotesUseCase: ObserveNotesUseCase,
     private val toggleNoteReadUseCase: ToggleNoteReadUseCase,
     private val seedDemoNotesUseCase: SeedDemoNotesUseCase,
+    observeStackSettingsUseCase: ObserveStackSettingsUseCase,
 ) : ViewModel() {
 
     private val expandedDates = MutableStateFlow<Set<LocalDate>>(emptySet())
@@ -35,7 +37,8 @@ class NotesListViewModel(
         observeNotesUseCase(),
         expandedDates,
         searchQuery,
-    ) { notes, expanded, query ->
+        observeStackSettingsUseCase(),
+    ) { notes, expanded, query, stackSettings ->
         val filteredNotes = if (query.isBlank()) {
             notes
         } else {
@@ -43,6 +46,7 @@ class NotesListViewModel(
         }
         NotesListState(
             items = NotesListMapper.map(filteredNotes, expanded),
+            stackSettings = stackSettings,
         )
     }.stateIn(
         scope = viewModelScope,

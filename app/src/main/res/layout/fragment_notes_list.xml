@@ -16,7 +16,6 @@
             android:layout_margin="16dp"
             android:hint="@string/search_hint"
             android:imeOptions="actionSearch"
-            android:importantForAutofill="no"
             android:inputType="text" />
 
         <FrameLayout
@@ -32,6 +31,15 @@
                 android:padding="16dp" />
         </FrameLayout>
     </LinearLayout>
+
+    <com.google.android.material.floatingactionbutton.FloatingActionButton
+        android:id="@+id/settingsFab"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|start"
+        android:layout_margin="16dp"
+        android:contentDescription="@string/settings_title"
+        app:srcCompat="@drawable/ic_settings_24" />
 
     <com.google.android.material.floatingactionbutton.FloatingActionButton
         android:id="@+id/addNoteFab"

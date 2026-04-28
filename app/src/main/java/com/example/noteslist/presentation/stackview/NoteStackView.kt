@@ -13,6 +13,7 @@ import androidx.core.content.withStyledAttributes
 import androidx.core.view.doOnNextLayout
 import androidx.core.view.isNotEmpty
 import com.example.noteslist.R
+import com.example.noteslist.domain.settings.StackSettings
 import com.example.noteslist.presentation.ext.dp
 import java.time.LocalDateTime
 
@@ -44,6 +45,18 @@ class NoteStackView @JvmOverloads constructor(
     private var currentNotesSignature: Int? = null
 
     var onExpandedChanged: ((Boolean) -> Unit)? = null
+
+    fun setStackSettings(settings: StackSettings) {
+        val newSpacingPx = dp(settings.stackSpacingDp.toFloat()).toInt()
+        val newMaxVisible = settings.stackMaxVisible.coerceAtLeast(1)
+        if (stackSpacingPx != newSpacingPx || stackMaxVisible != newMaxVisible) {
+            stackSpacingPx = newSpacingPx
+            stackMaxVisible = newMaxVisible
+            currentNotesSignature = null
+            requestLayout()
+            invalidate()
+        }
+    }
 
     private val stackInterpolator = NoteStackBezierInterpolator()
 

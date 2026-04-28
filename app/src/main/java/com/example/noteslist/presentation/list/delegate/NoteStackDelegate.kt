@@ -3,6 +3,7 @@ package com.example.noteslist.presentation.list.delegate
 import android.view.ViewGroup
 import androidx.recyclerview.widget.RecyclerView
 import com.example.noteslist.domain.model.Note
+import com.example.noteslist.domain.settings.StackSettings
 import com.example.noteslist.presentation.customview.NoteView
 import com.example.noteslist.presentation.list.NotesListItem
 import com.example.noteslist.presentation.mapper.toUi
@@ -14,6 +15,7 @@ class NoteStackDelegate(
     private val onNoteClick: (Note) -> Unit,
     private val onReadChanged: (noteId: String, isRead: Boolean) -> Unit,
     private val onExpandedChanged: (date: LocalDate, isExpanded: Boolean) -> Unit,
+    private val stackSettingsProvider: () -> StackSettings,
 ) : AdapterDelegate {
     private val timeFormatter = DateTimeFormatter.ofPattern("HH:mm")
 
@@ -39,6 +41,7 @@ class NoteStackDelegate(
             date = item.date,
             notes = item.notes,
             isExpanded = item.isExpanded,
+            stackSettings = stackSettingsProvider(),
             timeFormatter = timeFormatter,
             onNoteClick = onNoteClick,
             onReadChanged = onReadChanged,
@@ -54,6 +57,7 @@ class NoteStackDelegate(
             date: LocalDate,
             notes: List<Note>,
             isExpanded: Boolean,
+            stackSettings: StackSettings,
             timeFormatter: DateTimeFormatter,
             onNoteClick: (Note) -> Unit,
             onReadChanged: (noteId: String, isRead: Boolean) -> Unit,
@@ -71,6 +75,8 @@ class NoteStackDelegate(
                     onReadChanged = onReadChanged,
                 ) to note.createdAt
             }
+
+            noteStackView.setStackSettings(stackSettings)
 
             noteStackView.onExpandedChanged = { expanded ->
                 onExpandedChanged(date, expanded)

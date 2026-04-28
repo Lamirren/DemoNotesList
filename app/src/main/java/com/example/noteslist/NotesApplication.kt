@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.room.Room
 import com.example.noteslist.data.PersistentNoteRepository
 import com.example.noteslist.data.db.NotesDatabase
+import com.example.noteslist.data.settings.SharedPrefsSettingsRepository
 import com.example.noteslist.di.AppContainer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -23,8 +24,14 @@ class NotesApplication : Application() {
             applicationScope = appScope,
         )
 
+        val settingsRepository = SharedPrefsSettingsRepository(
+            prefs = getSharedPreferences("notes_settings", MODE_PRIVATE),
+            ioDispatcher = Dispatchers.IO,
+        )
+
         AppContainer(
             noteRepository = noteRepository,
+            settingsRepository = settingsRepository,
         )
     }
 }
