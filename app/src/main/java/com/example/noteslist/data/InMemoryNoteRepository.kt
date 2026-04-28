@@ -43,6 +43,8 @@ class InMemoryNoteRepository : NoteRepository {
         }
     }
 
+    override suspend fun seedDemoNotesIfNeeded() = Unit
+
     override suspend fun setNodeRead(noteId: String, isRead: Boolean) {
         notesFlow.update { current ->
             current.map { note ->

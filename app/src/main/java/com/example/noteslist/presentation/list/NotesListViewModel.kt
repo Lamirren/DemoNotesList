@@ -3,6 +3,7 @@ package com.example.noteslist.presentation.list
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.noteslist.domain.usecase.ObserveNotesUseCase
+import com.example.noteslist.domain.usecase.SeedDemoNotesUseCase
 import com.example.noteslist.domain.usecase.ToggleNoteReadUseCase
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -19,6 +20,7 @@ import java.time.LocalDate
 class NotesListViewModel(
     observeNotesUseCase: ObserveNotesUseCase,
     private val toggleNoteReadUseCase: ToggleNoteReadUseCase,
+    private val seedDemoNotesUseCase: SeedDemoNotesUseCase,
 ) : ViewModel() {
 
     private val expandedDates = MutableStateFlow<Set<LocalDate>>(emptySet())
@@ -47,6 +49,12 @@ class NotesListViewModel(
         started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
         NotesListState()
     )
+
+    init {
+        viewModelScope.launch {
+            seedDemoNotesUseCase()
+        }
+    }
 
     fun onSearchQueryChanged(query: String) {
         rawSearchQuery.value = query

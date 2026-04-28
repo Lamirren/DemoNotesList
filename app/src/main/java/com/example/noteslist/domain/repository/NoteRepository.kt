@@ -11,4 +11,6 @@ interface NoteRepository {
     suspend fun updateNote(note: Note)
 
     suspend fun setNodeRead(noteId: String, isRead: Boolean)
+
+    suspend fun seedDemoNotesIfNeeded()
 }
