@@ -16,35 +16,27 @@ import com.example.noteslist.presentation.navigation.NoteEditorNavArg
 import com.example.noteslist.presentation.settings.SettingsViewModelFactory
 
 class AppContainer(
-    noteRepository: NoteRepository,
-    settingsRepository: SettingsRepository,
+    private val noteRepository: NoteRepository,
+    private val settingsRepository: SettingsRepository,
 ) {
-    private val observeNotesUseCase = ObserveNotesUseCase(noteRepository)
-    private val addNoteUseCase = AddNoteUseCase(noteRepository)
-    private val updateNoteUseCase = UpdateNoteUseCase(noteRepository)
-    private val toggleNoteReadUseCase = ToggleNoteReadUseCase(noteRepository)
-    private val seedDemoNotesUseCase = SeedDemoNotesUseCase(noteRepository)
-    private val observeStackSettingsUseCase = ObserveStackSettingsUseCase(settingsRepository)
-    private val updateStackSettingsUseCase = UpdateStackSettingsUseCase(settingsRepository)
-    private val firstLaunchShimmerUseCase = FirstLaunchShimmerUseCase(settingsRepository)
 
     fun notesListComponent(): NotesListComponent = NotesListComponent(
-        observeNotesUseCase = observeNotesUseCase,
-        toggleNoteReadUseCase = toggleNoteReadUseCase,
-        seedDemoNotesUseCase = seedDemoNotesUseCase,
-        observeStackSettingsUseCase = observeStackSettingsUseCase,
-        firstLaunchShimmerUseCase = firstLaunchShimmerUseCase,
+        observeNotesUseCase = ObserveNotesUseCase(noteRepository),
+        toggleNoteReadUseCase = ToggleNoteReadUseCase(noteRepository),
+        seedDemoNotesUseCase = SeedDemoNotesUseCase(noteRepository),
+        observeStackSettingsUseCase = ObserveStackSettingsUseCase(settingsRepository),
+        firstLaunchShimmerUseCase = FirstLaunchShimmerUseCase(settingsRepository),
     )
 
     fun noteEditorComponent(noteArg: NoteEditorNavArg?): NoteEditorComponent = NoteEditorComponent(
         noteArg = noteArg,
-        addNoteUseCase = addNoteUseCase,
-        updateNoteUseCase = updateNoteUseCase,
+        addNoteUseCase = AddNoteUseCase(noteRepository),
+        updateNoteUseCase = UpdateNoteUseCase(noteRepository),
     )
 
     fun settingsComponent(): SettingsComponent = SettingsComponent(
-        observeStackSettingsUseCase = observeStackSettingsUseCase,
-        updateStackSettingsUseCase = updateStackSettingsUseCase,
+        observeStackSettingsUseCase = ObserveStackSettingsUseCase(settingsRepository),
+        updateStackSettingsUseCase = UpdateStackSettingsUseCase(settingsRepository),
     )
 }
 
