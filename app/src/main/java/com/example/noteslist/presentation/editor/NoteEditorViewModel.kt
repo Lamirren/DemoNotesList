@@ -153,6 +153,6 @@ class NoteEditorViewModel(
     }
 
     companion object {
-        private const val SEARCH_DEBOUNCE_MS = 150L
+        private const val SEARCH_DEBOUNCE_MS = 300L
     }
 }
