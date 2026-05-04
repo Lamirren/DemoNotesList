@@ -9,8 +9,10 @@ import com.example.noteslist.domain.usecase.settings.FirstLaunchShimmerUseCase
 import com.example.noteslist.domain.usecase.settings.ObserveStackSettingsUseCase
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -28,16 +30,16 @@ class NotesListViewModel(
     private val firstLaunchShimmerUseCase: FirstLaunchShimmerUseCase,
 ) : ViewModel() {
 
-    private val expandedDates = MutableStateFlow<Set<LocalDate>>(emptySet())
-    private val rawSearchQuery = MutableStateFlow("")
-    private val loading = MutableStateFlow(firstLaunchShimmerUseCase.shouldShow())
+    private val expandedDates: MutableStateFlow<Set<LocalDate>> = MutableStateFlow(emptySet())
+    private val rawSearchQuery: MutableStateFlow<String> = MutableStateFlow("")
+    private val loading: MutableStateFlow<Boolean> = MutableStateFlow(firstLaunchShimmerUseCase.shouldShow())
 
-    private val searchQuery = rawSearchQuery
+    private val searchQuery: Flow<String> = rawSearchQuery
         .map { it.trim() }
         .debounce(SEARCH_DEBOUNCE_MILLIS)
         .distinctUntilChanged()
 
-    val state = combine(
+    val state: StateFlow<NotesListState> = combine(
         observeNotesUseCase(),
         expandedDates,
         searchQuery,
@@ -57,7 +59,7 @@ class NotesListViewModel(
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
-        NotesListState(isLoading = loading.value)
+        initialValue = NotesListState(isLoading = loading.value),
     )
 
     init {
