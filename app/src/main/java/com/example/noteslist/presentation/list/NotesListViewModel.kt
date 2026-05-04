@@ -7,6 +7,7 @@ import com.example.noteslist.domain.usecase.SeedDemoNotesUseCase
 import com.example.noteslist.domain.usecase.ToggleNoteReadUseCase
 import com.example.noteslist.domain.usecase.settings.FirstLaunchShimmerUseCase
 import com.example.noteslist.domain.usecase.settings.ObserveStackSettingsUseCase
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -19,6 +20,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.time.LocalDate
 
 @OptIn(FlowPreview::class)
@@ -46,16 +48,19 @@ class NotesListViewModel(
         observeStackSettingsUseCase(),
         loading,
     ) { notes, expanded, query, stackSettings, isLoading ->
-        val filteredNotes = if (query.isBlank()) {
-            notes
-        } else {
-            notes.filter { it.title.contains(query, ignoreCase = true) }
+        withContext(Dispatchers.Default) {
+            val filteredNotes = if (query.isBlank()) {
+                notes
+            } else {
+                notes.filter { it.title.contains(query, ignoreCase = true) }
+            }
+
+            NotesListState(
+                items = NotesListMapper.map(filteredNotes, expanded),
+                stackSettings = stackSettings,
+                isLoading = isLoading,
+            )
         }
-        NotesListState(
-            items = NotesListMapper.map(filteredNotes, expanded),
-            stackSettings = stackSettings,
-            isLoading = isLoading,
-        )
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),

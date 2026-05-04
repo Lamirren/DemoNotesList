@@ -96,10 +96,13 @@ class NoteEditorViewModel(
     fun save() {
         val current = _state.value
         val trimmedTitle = current.title.trim()
-        if (trimmedTitle.isEmpty() || current.titleTooLongError || current.title.length > MAX_TITLE_LENGTH) {
+        val titleRequiredError = trimmedTitle.isEmpty()
+        val titleTooLongError = current.title.length > MAX_TITLE_LENGTH
+
+        if (titleRequiredError || titleTooLongError) {
             _state.value = current.copy(
-                titleRequiredError = trimmedTitle.isEmpty(),
-                titleTooLongError = current.title.length > MAX_TITLE_LENGTH
+                titleRequiredError = titleRequiredError,
+                titleTooLongError = titleTooLongError,
             )
             return
         }
@@ -109,7 +112,7 @@ class NoteEditorViewModel(
                 addNoteUseCase(
                     title = trimmedTitle,
                     text = current.text.trim(),
-                    isImportant = current.isImportant
+                    isImportant = current.isImportant,
                 )
             } else {
                 updateNoteUseCase(
@@ -119,7 +122,7 @@ class NoteEditorViewModel(
                         text = current.text.trim(),
                         createdAt = noteArg.toLocalDateTime(),
                         isImportant = current.isImportant,
-                        isRead = current.isRead
+                        isRead = current.isRead,
                     )
                 )
             }
