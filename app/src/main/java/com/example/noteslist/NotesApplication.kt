@@ -20,7 +20,6 @@ class NotesApplication : Application() {
         ).build()
         val noteRepository = PersistentNoteRepository(
             dao = database.noteDao(),
-            ioDispatcher = Dispatchers.IO,
             applicationScope = appScope,
         )
 
